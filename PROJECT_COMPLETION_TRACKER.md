@@ -1,4 +1,10 @@
-# Signal verification tracker · 20 December 2026
+# Signal verification tracker
+
+## Phase 7.4.1 · 28 December 2026
+
+Published baseline `c07e6ea` completed its first hosted run with seven successful jobs and two security failures. Maven scan remediation and both runtime changes are in the integration worktree. Windows regression passed 124/124. Image builds, fresh advisory evidence and validation of the edited workflow on GitHub remain open. [Hosted run](https://github.com/Bhuvaneshwaran2002/Intelligent-DevOps-Observability-Platform-with-Autonomous-Failure-Management-and-CI-CD-Performance-/actions/runs/52270198016) · [Verification results](TEST_REPORT.md) · [Security report](SECURITY_REMEDIATION_REPORT.md)
+
+## 20 December 2026
 
 ## Phase 5.1 · React Router v7 compatibility · 20 December 2026
 

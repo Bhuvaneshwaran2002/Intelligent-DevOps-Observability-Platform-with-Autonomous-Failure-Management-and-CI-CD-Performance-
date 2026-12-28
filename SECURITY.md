@@ -1,5 +1,9 @@
 # Demo security boundary
 
+## Phase 7.4.1 security gates
+
+Run 52270198016 recorded two security failures. The source scan stopped before producing a complete advisory result. The ML and dashboard scans completed and reported 133 HIGH or CRITICAL package findings in total. Image findings, incomplete Maven coverage and unavailable security infrastructure each block clearance. Rebuilt image counts are pending. [Package decisions and vendor fix inventory](SECURITY_REMEDIATION_REPORT.md#phase-741--28-december-2026)
+
 ## Review outcome and safe configuration
 
 The demo credentials stayed local. Live checks rejected missing credentials, an invalid token, a wrong password, Viewer writes and an Engineer policy change. The seeded admin cannot be demoted through the role endpoint. Existing roles embedded in a JWT may remain valid until expiration. One disposable customer was temporarily assigned Engineer and then restored to Viewer. No recovery policy was changed.

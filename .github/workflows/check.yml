@@ -323,10 +323,14 @@ jobs:
 
   security:
     name: Publication and dependency security
+    needs: java
+    if: ${{ !cancelled() }}
     outputs:
       secrets: ${{ steps.leaks.outcome }}
       python: ${{ steps.pip.outcome }}
+      resolution: ${{ steps.resolve.outcome }}
       filesystem: ${{ steps.fs.outcome }}
+      coverage: ${{ steps.coverage.outcome }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -353,9 +357,38 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit/bin/pip" install pip-audit==2.10.1
           "$RUNNER_TEMP/audit/bin/pip-audit" -r ml-service/requirements.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        id: scan_java
+        if: ${{ !cancelled() }}
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: platform-backend/pom.xml
+      - name: Resolve dependencies and verify the offline Maven graph
+        id: resolve
+        if: ${{ !cancelled() && steps.scan_java.outcome == 'success' }}
+        shell: bash
+        run: |
+          plugin=org.apache.maven.plugins:maven-dependency-plugin:3.10.0
+          args=(-B -ntp -f platform-backend/pom.xml "-Dmaven.repo.local=$HOME/.m2/repository")
+          # Maven 3.9 native transport gives up on Retry-After above intervalMax.
+          mvn "${args[@]}" -Dmaven.resolver.transport=native \
+            -Daether.connector.http.retryHandler.count=2 \
+            -Daether.connector.http.retryHandler.intervalMax=60000 \
+            "$plugin:resolve" 2>&1 | tee "$RUNNER_TEMP/maven-resolve.log"
+          mvn "${args[@]}" -o "$plugin:tree" -Dscope=runtime -DoutputType=json \
+            "-DoutputFile=$RUNNER_TEMP/maven-tree.json" 2>&1 | tee "$RUNNER_TEMP/maven-tree.log"
+          if grep -Ei 'POM .* (missing|invalid)|failed to (read artifact descriptor|resolve)|could not (resolve|transfer)' \
+            "$RUNNER_TEMP"/maven-{resolve,tree}.log; then
+            exit 1
+          fi
       - name: Trivy filesystem and Maven dependencies
         id: fs
-        if: always()
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        env:
+          TRIVY_OFFLINE_SCAN: 'true'
+          TRIVY_LIST_ALL_PKGS: 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: v0.77.0
@@ -366,7 +399,12 @@ jobs:
           ignore-unfixed: false
           exit-code: '1'
           cache: false
-          format: table
+          format: json
+          output: ${{ runner.temp }}/fs.json
+      - name: Check Maven scan coverage and report findings
+        id: coverage
+        if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
+        run: python3 ci/check-maven-scan.py "$RUNNER_TEMP/maven-tree.json" "$RUNNER_TEMP/fs.json"
 
   summary:
     name: Pipeline summary

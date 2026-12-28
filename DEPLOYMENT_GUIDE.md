@@ -1,5 +1,62 @@
 # Deployment
 
+## Phase 7.4.1 isolated verification
+
+Run these PowerShell commands from the integration checkout on a host with Java 21, Maven 3.9, the project Python 3.12 venv, Node 24, the locked dashboard dependencies, Playwright Chromium, and the scanner versions in the CI guide. Each native command has its own exit code. A nonzero exit requires investigation. Use a fresh shell for the scan environment.
+
+```powershell
+git branch --show-current
+git rev-parse --short HEAD
+gh run view 52270198016 --log-failed
+$py = (Resolve-Path .venv/Scripts/python.exe).Path
+$m2 = "-Dmaven.repo.local=$HOME/.m2/repository"
+$plugin = 'org.apache.maven.plugins:maven-dependency-plugin:3.10.0'
+$check = (New-Item -ItemType Directory (Join-Path '.verify' ("phase741-" + [guid]::NewGuid()))).FullName
+mvn.cmd -B -ntp -f platform-backend/pom.xml $m2 verify
+& $py ci/verify-java.py
+& $py -m pip check
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run-regression.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/verify-contracts.ps1
+npm.cmd --prefix dashboard audit --audit-level=high
+& "$env:TEMP/signal-security-tools/Scripts/python.exe" -m pip_audit -r ml-service/requirements.txt
+actionlint .github/workflows/check.yml
+helm lint infrastructure/helm --namespace observer-demo
+helm template lab infrastructure/helm --namespace observer-demo
+& $py ci/publication.py
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/scan-publication.ps1
+```
+
+For the current unstaged edits, build a second scan directory from actual worktree files. The existing publication snapshot reads tracked files from the Git index. Run each gate individually, inspect its exit code, and retain both scanner results. Keep Trivy database updates enabled.
+
+```powershell
+$source = (New-Item -ItemType Directory (Join-Path $check 'source')).FullName
+git ls-files --cached --others --exclude-standard | ForEach-Object {
+    $dest = Join-Path $source $_
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest)) | Out-Null
+    Copy-Item -LiteralPath $_ -Destination $dest -ErrorAction Stop
+}
+gitleaks dir --redact=100 --no-banner $source
+mvn.cmd -B -ntp -f platform-backend/pom.xml $m2 "-Dmaven.resolver.transport=native" "-Daether.connector.http.retryHandler.count=2" "-Daether.connector.http.retryHandler.intervalMax=60000" "${plugin}:resolve"
+mvn.cmd -B -ntp -o -f platform-backend/pom.xml $m2 "${plugin}:tree" "-Dscope=runtime" "-DoutputType=json" "-DoutputFile=$check/tree.json"
+trivy fs --offline-scan --list-all-pkgs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --format json --output "$check/fs.json" $source
+& $py ci/check-maven-scan.py "$check/tree.json" "$check/fs.json"
+```
+
+Use an isolated Docker engine with registry and advisory access. Both builds request fresh layers and use only the phase-specific tags. The smoke commands run with isolated networking, no host ports and no volume mounts. Run the scans independently so either image can report findings.
+
+```powershell
+docker build --pull --no-cache --progress=plain -t signal-ml:phase741 ./ml-service
+docker build --pull --no-cache --progress=plain -t signal-dashboard:phase741 ./dashboard
+docker run --rm --network none signal-ml:phase741 dpkg-query -W
+docker run --rm --network none signal-dashboard:phase741 apk list --installed
+docker run --rm --network none signal-dashboard:phase741 nginx -t
+docker run --rm --network none signal-ml:phase741 python -c "from app.main import Sample,health,predict; assert health()['status']=='up'; assert predict(Sample(service='smoke',features={'up':1}))['input_quality']['traffic']=='unknown'"
+trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --format json --output "$check/ml.json" signal-ml:phase741
+trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed=false --exit-code 1 --format json --output "$check/dashboard.json" signal-dashboard:phase741
+```
+
+Record the resolved base digests from the plain build output, the image IDs and the Trivy database version alongside both reports. A missing report or failed download leaves the count unknown. [CI evidence](TEST_REPORT.md) · [Finding inventory](SECURITY_REMEDIATION_REPORT.md)
+
 ## Current deployment boundary
 
 The existing 14-container Compose start was reported by the host operator and the service APIs were reachable. This session could not access the Docker Desktop CLI or cluster tools. Apply the targeted update in SETUP_GUIDE.md before using the new endpoint or calibration code. The revised dashboard preview is temporary. There is no persistent preview URL.

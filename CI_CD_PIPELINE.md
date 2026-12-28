@@ -1,6 +1,16 @@
 # Signal CI Pipeline
 
-Phase 7.5.3 prepares [one workflow](.github/workflows/check.yml). No hosted run has been performed. Pushes to main and phase7-integration, pull requests targeting main and manual dispatch are supported. A new run cancels an older run of the same workflow and ref. No job publishes an image, deploys a service externally or contacts a Kubernetes API.
+## First hosted run and Phase 7.4.1
+
+On 28 December 2026, Backend, Frontend, ML and deployment contracts, Chromium desktop and mobile, Verification contracts, Render isolated Helm chart, and Pipeline summary passed. Publication and dependency security and Docker build, integration and image scans failed. [First hosted run](https://github.com/Bhuvaneshwaran2002/Intelligent-DevOps-Observability-Platform-with-Autonomous-Failure-Management-and-CI-CD-Performance-/actions/runs/52270198016)
+
+The security runner previously started without Java setup or the backend's Maven repository. Trivy fetched transitive POMs directly and stopped when Central rate-limited its IP. The security job now follows Backend, restores the same POM-keyed setup-java cache and fills missing artifacts through Maven. The Maven 3.9 native HTTP transport permits two retries, with a 60-second maximum server delay. A 1,800-second Retry-After exceeds that budget and fails the resolution step. After the cooldown a later authorized run can try again. The offline tree and scan use the populated local repository. Database updates retain their online defaults. [Maven Resolver 1.9 settings](https://maven.apache.org/resolver-archives/resolver-1.9.26/configuration.html)
+
+Offline Trivy can omit unresolved packages. The coverage gate reads Maven's offline runtime tree and checks each group, artifact and version against the Trivy package inventory for the backend POM. Empty graphs, absent reports, missing coordinates, Maven descriptor warnings and scanner failures block the job. Runtime covers the compile and runtime scopes. Packaged JAR and final Java image scanning remain independent gates. [Trivy Java coverage](https://trivy.dev/docs/latest/guide/coverage/language/java/)
+
+A rerun of the original SHA executes the original definitions. Verification of the edits requires a later authorized run on a revision containing them. [Windows verification](DEPLOYMENT_GUIDE.md#phase-741-isolated-verification)
+
+The [workflow](.github/workflows/check.yml) runs on pushes to main and phase7-integration, pull requests targeting main and manual dispatch. A new run cancels an older run of the same workflow and ref. Images and services used for integration stay on the hosted runner.
 
 ## Nine jobs cover ten responsibilities
 

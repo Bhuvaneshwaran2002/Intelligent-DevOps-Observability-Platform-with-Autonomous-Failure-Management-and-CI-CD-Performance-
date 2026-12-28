@@ -1,4 +1,10 @@
-# Known issues | Phase 6.6
+# Known issues
+
+## Phase 7.4.1 open blockers
+
+The baseline dashboard has vendor fixes for all 80 reported rows. Debian supplied no fixed version in the baseline ML report for any of its 53 rows. Both runtime bases have changed. A Docker-capable verifier must establish the candidate digests, package versions, OS advisory counts and smoke-test results. Windows registry access and tool execution restrictions also block independent advisory and lint results in this session. The updated workflow still needs hosted verification. [Finding inventory](SECURITY_REMEDIATION_REPORT.md) · [Local results](TEST_REPORT.md)
+
+## Phase 6.6
 
 - Docker and all seven published endpoints were inaccessible to the agent. The operator baseline and older saved evidence do not certify the new images. Run the [deployment checks](DEPLOYMENT_GUIDE.md#phase-66-targeted-compose-update) on the Docker host.
 - The saved traffic snapshot was collected during load. A post-run query after two scrapes, live proxy DNS refresh, direct/API/browser window agreement and current incident details remain outstanding. A fixed-window comparison requires the updated backend. No upstream was deliberately disconnected.

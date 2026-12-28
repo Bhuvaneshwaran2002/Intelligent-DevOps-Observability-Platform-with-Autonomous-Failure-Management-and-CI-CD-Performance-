@@ -1,4 +1,174 @@
-# Phase 7.2 security remediation, 22 December 2026
+# Security remediation report
+
+## Phase 7.4.1 · 28 December 2026
+
+The first hosted run on `phase7-integration` at `c07e6ea` failed two of nine jobs. The GitHub jobs API and both decoded job logs were inspected. The Actions summary completed successfully and reported the failures. [Run 52270198016](https://github.com/Bhuvaneshwaran2002/Intelligent-DevOps-Observability-Platform-with-Autonomous-Failure-Management-and-CI-CD-Performance-/actions/runs/52270198016)
+
+| Scan or stage | First hosted result | Remediation worktree |
+|---|---|---|
+| Publication and dependency security, job 161645006168 | FAIL at Trivy FS. Maven Central returned 429 for `com/fasterxml/oss-parent/75/oss-parent-75.pom` with Retry-After 1800. | Dependency resolution and offline Maven tree PASS locally. Fresh Trivy FS execution BLOCKED. |
+| Java packaged dependencies and Java runtime image | PASS | Packaged dependency version checks PASS locally. Fresh Java image scan NOT EXECUTED. |
+| ML runtime | FAIL, Debian 13.8, 53 HIGH / 0 CRITICAL | Ubuntu 24.04 with distro Python 3.12. After counts unknown. |
+| Dashboard runtime | FAIL, Alpine 3.21.3, 77 HIGH / 3 CRITICAL | Nginx 1.30.9 stable on Alpine 3.24 slim. After counts unknown. |
+
+Docker job 161645626611 completed preparation, builds, isolated integration and cleanup before the image gates failed. The build log resolved `python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76` and `nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10`. New base digests, installed package inventories and updated counts require a candidate build. [Docker job log](https://github.com/Bhuvaneshwaran2002/Intelligent-DevOps-Observability-Platform-with-Autonomous-Failure-Management-and-CI-CD-Performance-/actions/runs/52270198016/job/161645626611)
+
+**ML.** The 53 rows span 21 OS packages. Debian marked 52 affected and deferred one perl-base fix. Every fixed-version cell was empty. Many rows share source packages such as util-linux and glibc. Updating the same Debian image alone offered no evidenced fix for those rows. The candidate uses the Ubuntu LTS glibc runtime, installs vendor updates, and takes binary wheels for the existing Python requirements. An on-image import checks the native libraries. The venv installer and build tools stay in the dependency stage. A Debian slim variant would retain much of the same package family. Alpine would require a separate musl wheel compatibility assessment. [Ubuntu Python 3.12 package](https://packages.ubuntu.com/noble/python3.12) · [Official Python image variants](https://hub.docker.com/_/python)
+
+**Dashboard.** All 80 rows across 19 OS packages had a fixed version. The three CRITICAL rows affected brotli-libs, libcrypto3 and libssl3. The stable slim runtime reduces optional modules and their libraries. APK applies available updates for its release. The Node build stage supplies only the compiled assets. The image build runs `nginx -t` after installing the project configuration. [Official Nginx stable slim tags](https://hub.docker.com/_/nginx) · [Nginx stable security fixes](https://nginx.org/en/CHANGES-1.30)
+
+**Exposure and disposition.** All rows below belong to the shipped OS layers. Python loads native libraries and Nginx serves HTTP and proxies API requests. The logs establish package presence. They do not establish that a particular vulnerable function runs for a request. No row has been accepted as an exception. Rebuild both candidates, inventory installed packages and rescan them against the current advisory database. For any remaining row, record its package and source package, installed and fixed versions, vendor advisory, and whether the service loads the library or invokes the utility. Apply a vendor fix or remove an unnecessary dependency and repeat the smoke test and scan. Where the vendor has no fix, evaluate a supported smaller runtime or track the advisory with the gate still failing.
+
+<details>
+<summary>ML baseline package findings (53)</summary>
+
+| Installed OS package | Advisory | Severity | Vendor status | Installed | Fixed version in scan |
+|---|---|---|---|---|---|
+| bsdutils | CVE-2026-76642 | HIGH | affected | 1:2.41.5-0+deb13u1 | — |
+| bsdutils | CVE-2026-78408 | HIGH | affected | 1:2.41.5-0+deb13u1 | — |
+| bsdutils | CVE-2026-78409 | HIGH | affected | 1:2.41.5-0+deb13u1 | — |
+| bsdutils | CVE-2026-78410 | HIGH | affected | 1:2.41.5-0+deb13u1 | — |
+| dpkg | CVE-2026-91094 | HIGH | affected | 1.22.22 | — |
+| libacl1 | CVE-2026-54369 | HIGH | affected | 2.3.2-2+b1 | — |
+| libblkid1 | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libblkid1 | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libblkid1 | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libblkid1 | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libc-bin | CVE-2026-146838 | HIGH | affected | 2.41-12+deb13u6 | — |
+| libc6 | CVE-2026-146838 | HIGH | affected | 2.41-12+deb13u6 | — |
+| liblastlog2-2 | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| liblastlog2-2 | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| liblastlog2-2 | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| liblastlog2-2 | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libmount1 | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libmount1 | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libmount1 | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libmount1 | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libncursesw6 | CVE-2025-69720 | HIGH | affected | 6.5+20250216-2 | — |
+| libsmartcols1 | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libsmartcols1 | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libsmartcols1 | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libsmartcols1 | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libsqlite3-0 | CVE-2026-119373 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsqlite3-0 | CVE-2026-119374 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsqlite3-0 | CVE-2026-119379 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsqlite3-0 | CVE-2026-119586 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsqlite3-0 | CVE-2026-154739 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsqlite3-0 | CVE-2026-154740 | HIGH | affected | 3.46.1-7+deb13u2 | — |
+| libsystemd0 | CVE-2026-16742 | HIGH | affected | 257.13-1~deb13u1 | — |
+| libtinfo6 | CVE-2025-69720 | HIGH | affected | 6.5+20250216-2 | — |
+| libudev1 | CVE-2026-16742 | HIGH | affected | 257.13-1~deb13u1 | — |
+| libuuid1 | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libuuid1 | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libuuid1 | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| libuuid1 | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| login | CVE-2026-76642 | HIGH | affected | 1:4.16.0-2+really2.41.5-0+deb13u1 | — |
+| login | CVE-2026-78408 | HIGH | affected | 1:4.16.0-2+really2.41.5-0+deb13u1 | — |
+| login | CVE-2026-78409 | HIGH | affected | 1:4.16.0-2+really2.41.5-0+deb13u1 | — |
+| login | CVE-2026-78410 | HIGH | affected | 1:4.16.0-2+really2.41.5-0+deb13u1 | — |
+| mount | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| mount | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| mount | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| mount | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| ncurses-base | CVE-2025-69720 | HIGH | affected | 6.5+20250216-2 | — |
+| ncurses-bin | CVE-2025-69720 | HIGH | affected | 6.5+20250216-2 | — |
+| perl-base | CVE-2026-9538 | HIGH | fix deferred | 5.40.1-6+deb13u1 | — |
+| util-linux | CVE-2026-76642 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| util-linux | CVE-2026-78408 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| util-linux | CVE-2026-78409 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+| util-linux | CVE-2026-78410 | HIGH | affected | 2.41.5-0+deb13u1 | — |
+
+</details>
+
+<details>
+<summary>Dashboard baseline package findings (80)</summary>
+
+| Installed OS package | Advisory | Severity | Vendor status | Installed | Fixed version in scan |
+|---|---|---|---|---|---|
+| brotli-libs | CVE-2026-111497 | CRITICAL | fixed | 1.1.0-r2 | 1.1.1-r0 |
+| busybox | CVE-2026-140044 | HIGH | fixed | 1.37.0-r12 | 1.37.0-r15 |
+| busybox-binsh | CVE-2026-140044 | HIGH | fixed | 1.37.0-r12 | 1.37.0-r15 |
+| c-ares | CVE-2026-33630 | HIGH | fixed | 1.34.5-r0 | 1.34.8-r0 |
+| curl | CVE-2026-5773 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| curl | CVE-2026-6276 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| curl | CVE-2026-8286 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| curl | CVE-2026-8927 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| curl | CVE-2026-92392 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libcrypto3 | CVE-2026-31789 | CRITICAL | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libcrypto3 | CVE-2025-15467 | HIGH | fixed | 3.3.3-r0 | 3.3.6-r0 |
+| libcrypto3 | CVE-2025-69421 | HIGH | fixed | 3.3.3-r0 | 3.3.6-r0 |
+| libcrypto3 | CVE-2026-28387 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libcrypto3 | CVE-2026-28388 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libcrypto3 | CVE-2026-28389 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libcrypto3 | CVE-2026-28390 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libcrypto3 | CVE-2026-45447 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r1 |
+| libcrypto3 | CVE-2026-84782 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r2 |
+| libcurl | CVE-2026-5773 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libcurl | CVE-2026-6276 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libcurl | CVE-2026-8286 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libcurl | CVE-2026-8927 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libcurl | CVE-2026-92392 | HIGH | fixed | 8.12.1-r1 | 8.14.1-r3 |
+| libexpat | CVE-2025-59375 | HIGH | fixed | 2.7.0-r0 | 2.7.2-r0 |
+| libexpat | CVE-2026-113351 | HIGH | fixed | 2.7.0-r0 | 2.10.0-r0 |
+| libexpat | CVE-2026-115506 | HIGH | fixed | 2.7.0-r0 | 2.10.0-r0 |
+| libexpat | CVE-2026-117610 | HIGH | fixed | 2.7.0-r0 | 2.10.0-r0 |
+| libexpat | CVE-2026-118370 | HIGH | fixed | 2.7.0-r0 | 2.10.0-r0 |
+| libexpat | CVE-2026-25210 | HIGH | fixed | 2.7.0-r0 | 2.7.4-r0 |
+| libexpat | CVE-2026-45186 | HIGH | fixed | 2.7.0-r0 | 2.8.1-r0 |
+| libexpat | CVE-2026-66046 | HIGH | fixed | 2.7.0-r0 | 2.8.4-r0 |
+| libexpat | CVE-2026-76641 | HIGH | fixed | 2.7.0-r0 | 2.8.4-r0 |
+| libexpat | CVE-2026-76956 | HIGH | fixed | 2.7.0-r0 | 2.8.4-r0 |
+| libexpat | CVE-2026-76957 | HIGH | fixed | 2.7.0-r0 | 2.8.4-r0 |
+| libexpat | CVE-2026-77214 | HIGH | fixed | 2.7.0-r0 | 2.9.0-r0 |
+| libexpat | CVE-2026-93990 | HIGH | fixed | 2.7.0-r0 | 2.8.5-r0 |
+| libpng | CVE-2025-64720 | HIGH | fixed | 1.6.47-r0 | 1.6.53-r0 |
+| libpng | CVE-2025-65018 | HIGH | fixed | 1.6.47-r0 | 1.6.53-r0 |
+| libpng | CVE-2025-66293 | HIGH | fixed | 1.6.47-r0 | 1.6.53-r0 |
+| libpng | CVE-2026-22695 | HIGH | fixed | 1.6.47-r0 | 1.6.54-r0 |
+| libpng | CVE-2026-22801 | HIGH | fixed | 1.6.47-r0 | 1.6.54-r0 |
+| libpng | CVE-2026-25646 | HIGH | fixed | 1.6.47-r0 | 1.6.55-r0 |
+| libssl3 | CVE-2026-31789 | CRITICAL | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libssl3 | CVE-2025-15467 | HIGH | fixed | 3.3.3-r0 | 3.3.6-r0 |
+| libssl3 | CVE-2025-69421 | HIGH | fixed | 3.3.3-r0 | 3.3.6-r0 |
+| libssl3 | CVE-2026-28387 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libssl3 | CVE-2026-28388 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libssl3 | CVE-2026-28389 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libssl3 | CVE-2026-28390 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r0 |
+| libssl3 | CVE-2026-45447 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r1 |
+| libssl3 | CVE-2026-84782 | HIGH | fixed | 3.3.3-r0 | 3.3.7-r2 |
+| libxml2 | CVE-2025-32414 | HIGH | fixed | 2.13.4-r5 | 2.13.4-r6 |
+| libxml2 | CVE-2025-32415 | HIGH | fixed | 2.13.4-r5 | 2.13.4-r6 |
+| libxml2 | CVE-2025-49794 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r0 |
+| libxml2 | CVE-2025-49795 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r0 |
+| libxml2 | CVE-2025-49796 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r0 |
+| libxml2 | CVE-2026-11979 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-6732 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r1 |
+| libxml2 | CVE-2026-86138 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-86139 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-86140 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-86142 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-86143 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxml2 | CVE-2026-86144 | HIGH | fixed | 2.13.4-r5 | 2.13.9-r2 |
+| libxslt | CVE-2026-125350 | HIGH | fixed | 1.1.42-r2 | 1.1.42-r3 |
+| libxslt | CVE-2026-87636 | HIGH | fixed | 1.1.42-r2 | 1.1.42-r3 |
+| libxslt | CVE-2026-9947 | HIGH | fixed | 1.1.42-r2 | 1.1.42-r3 |
+| musl | CVE-2026-107891 | HIGH | fixed | 1.2.5-r9 | 1.2.5-r12 |
+| musl | CVE-2026-40200 | HIGH | fixed | 1.2.5-r9 | 1.2.5-r11 |
+| musl-utils | CVE-2026-107891 | HIGH | fixed | 1.2.5-r9 | 1.2.5-r12 |
+| musl-utils | CVE-2026-40200 | HIGH | fixed | 1.2.5-r9 | 1.2.5-r11 |
+| nghttp2-libs | CVE-2026-27135 | HIGH | fixed | 1.64.0-r0 | 1.68.1 |
+| pcre2 | CVE-2026-103111 | HIGH | fixed | 10.43-r0 | 10.43-r1 |
+| pcre2 | CVE-2026-86145 | HIGH | fixed | 10.43-r0 | 10.43-r1 |
+| pcre2 | CVE-2026-89157 | HIGH | fixed | 10.43-r0 | 10.43-r1 |
+| pcre2 | CVE-2026-89161 | HIGH | fixed | 10.43-r0 | 10.43-r1 |
+| ssl_client | CVE-2026-140044 | HIGH | fixed | 1.37.0-r12 | 1.37.0-r15 |
+| tiff | CVE-2026-4775 | HIGH | fixed | 4.7.0-r0 | 4.7.2-r0 |
+| zlib | CVE-2026-22184 | HIGH | fixed | 1.3.1-r2 | 1.3.2-r0 |
+| zlib | CVE-2026-85091 | HIGH | fixed | 1.3.1-r2 | 1.3.2-r1 |
+
+</details>
+
+## Phase 7.2 security remediation, 22 December 2026
 
 **BLOCKED for public release.** The checked branch is phase7-integration at dd9fcd4. No integration commit, hosted workflow, deployment, recovery, experiment or model change occurred. No finding was suppressed.
 

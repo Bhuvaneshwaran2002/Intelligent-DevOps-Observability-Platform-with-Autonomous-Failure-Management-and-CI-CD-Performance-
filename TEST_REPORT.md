@@ -1,4 +1,25 @@
-# Test report · 20 December 2026
+# Test report
+
+## Phase 7.4.1 · 28 December 2026
+
+| Check | Local result | Evidence |
+|---|---|---|
+| Windows regression | PASS 124/124 | Java 50, Python 30, Node filters 4, static Playwright 14, browser Playwright 10, trace/readiness 16. Zero failures or skips. Run directory `.verify/regression-20261228-183545-912-30980`. |
+| Standard Maven verify | PASS | Local Maven repository, offline, 50 tests and repackaged observer-1.jar. Packaged version checks passed. |
+| Python 3.12 compatibility | PASS on Windows | Regression used 3.12.14 and project venv packages. pip check passed. Linux wheel installation remains unverified. |
+| Maven resolution and inventory | PASS with cached inputs | Dependency plugin 3.10.0 resolved dependencies offline. The fresh runtime tree matched all 158 coordinates in an earlier Trivy POM inventory. This checks the coverage logic only. |
+| Maven coverage failure path | PASS | On a private copy of an earlier scan report, removing org.postgresql:postgresql made the checker fail and identify version 42.7.15. |
+| Workflow syntax and ML handler smoke | PASS | Workflow YAML parsed, the Maven Bash step passed bash -n, and Windows Python exercised health and prediction with an empty model directory. |
+| Generator contracts | PASS | Offline verification and seven-row read-only fixture passed. |
+| Publication rules and evidence | PASS | 221 tracked entries plus one new checker, zero flags and 10/10 evidence hashes. Snapshot uses the index for tracked paths. |
+| Gitleaks, Trivy worktree/candidate/legacy, actionlint, Helm lint/template | BLOCKED | Local scanner executables denied execution. Helm executable inaccessible. |
+| npm audit and pip-audit | BLOCKED | npm advisory endpoint inaccessible. pip-audit could not upgrade pip in its temporary resolver environment. |
+| Candidate Docker builds and runtime checks | BLOCKED | Docker CLI unavailable and WSL distribution access denied. Image scans, Linux wheel smoke tests and nginx syntax execution NOT EXECUTED. |
+| Updated hosted workflow | NOT EXECUTED | Last actual run used c07e6ea. |
+
+The first hosted run passed both application build jobs, ML contracts, browser checks, verification contracts, chart rendering and summary. Docker integration succeeded before the ML and dashboard image scans failed. The security job stopped at Maven Central's 429. [First run](https://github.com/Bhuvaneshwaran2002/Intelligent-DevOps-Observability-Platform-with-Autonomous-Failure-Management-and-CI-CD-Performance-/actions/runs/52270198016) · [Package findings](SECURITY_REMEDIATION_REPORT.md)
+
+## 20 December 2026
 
 ## Phase 5.1 · Dashboard navigation · 20 December 2026
 
