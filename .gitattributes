@@ -1,0 +1,4 @@
+# Hash-pinned observations must retain their original bytes.
+docs/experiments/http-1/** -text
+ml-service/data/experiments/http-1/** -text
+*.sh text eol=lf

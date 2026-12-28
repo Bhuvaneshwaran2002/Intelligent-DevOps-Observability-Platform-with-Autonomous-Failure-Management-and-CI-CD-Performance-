@@ -1,0 +1,55 @@
+{
+  "models": [
+    {
+      "service": "api-gateway",
+      "version": "2026-12-17T13:29:20.168900+00:00",
+      "source": "measured-normal",
+      "samples": 43,
+      "fitted": 34,
+      "calibration_samples": 9,
+      "threshold": 0.010670708731600254,
+      "algorithm": "Isolation Forest"
+    },
+    {
+      "service": "order-service",
+      "version": "2026-12-17T13:29:21.082637+00:00",
+      "source": "measured-normal",
+      "samples": 43,
+      "fitted": 34,
+      "calibration_samples": 9,
+      "threshold": 0.09342260737773089,
+      "algorithm": "Isolation Forest"
+    },
+    {
+      "service": "payment-service",
+      "version": "2026-12-17T13:29:22.006208+00:00",
+      "source": "measured-normal",
+      "samples": 43,
+      "fitted": 34,
+      "calibration_samples": 9,
+      "threshold": 0.13300527761561254,
+      "algorithm": "Isolation Forest"
+    },
+    {
+      "service": "product-service",
+      "version": "2026-12-17T13:29:22.995734+00:00",
+      "source": "measured-normal",
+      "samples": 43,
+      "fitted": 34,
+      "calibration_samples": 9,
+      "threshold": 0.136303768735075,
+      "algorithm": "Isolation Forest"
+    },
+    {
+      "service": "user-service",
+      "version": "2026-12-17T13:29:23.941829+00:00",
+      "source": "measured-normal",
+      "samples": 43,
+      "fitted": 34,
+      "calibration_samples": 9,
+      "threshold": 0.16201205941712737,
+      "algorithm": "Isolation Forest"
+    }
+  ],
+  "threshold": 0.0
+}

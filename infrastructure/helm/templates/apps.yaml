@@ -1,0 +1,122 @@
+{{ if ne .Release.Namespace "observer-demo" }}{{ fail "Use observer-demo" }}{{ end }}
+{{ range $name, $app := .Values.apps }}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $name }} }
+spec:
+  selector: {app: {{ $name }} }
+  ports:
+    - {name: http, port: {{ $app.port }} }
+    {{ if eq $name "jaeger" }}
+    - {name: otlp, port: 4318}
+    {{ end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: {{ $name }} }
+spec:
+  selector:
+    matchLabels: {app: {{ $name }} }
+  template:
+    metadata:
+      labels: {app: {{ $name }} }
+    spec:
+      {{ if eq $name "platform" }}
+      serviceAccountName: observer
+      {{ else }}
+      automountServiceAccountToken: false
+      {{ end }}
+      securityContext: {fsGroup: 10001}
+      containers:
+        - name: {{ $name }}
+          image: {{ $app.image }}
+          imagePullPolicy: IfNotPresent
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          {{ if $app.java }}
+          startupProbe: {httpGet: {path: /actuator/health, port: 8080}, failureThreshold: 40}
+          readinessProbe: {httpGet: {path: /actuator/health, port: 8080}}
+          livenessProbe: {tcpSocket: {port: 8080}}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef: {fieldPath: metadata.namespace}
+            - name: FAULT_TRIAL
+              valueFrom:
+                fieldRef:
+                  fieldPath: "metadata.annotations['observer.lab/fault']"
+            - {name: CLUSTER_FAULTS, value: {{ $.Values.clusterFaults | quote }} }
+            - {name: APP, value: {{ $name }} }
+            - {name: LOGGING_FILE_NAME, value: "/logs/{{ $name }}.log"}
+            - {name: LOGGING_STRUCTURED_FORMAT_FILE, value: logstash}
+            {{ if eq $name "api-gateway" }}
+            - {name: SPRING_PROFILES_ACTIVE, value: gateway}
+            {{ end }}
+            {{ if eq $name "platform" }}
+            - {name: SIMULATIONS, value: "true"}
+            {{ end }}
+            {{ range $key := list "DB_PASSWORD" "JWT_SECRET" "ADMIN_PASSWORD" "GITHUB_REPO" "GITHUB_TOKEN" "RECOVERY_ENABLED" }}
+            {{ if or (eq $key "DB_PASSWORD") (eq $key "JWT_SECRET") (and (eq $name "user-service") (eq $key "ADMIN_PASSWORD")) (and (eq $name "platform") (ne $key "ADMIN_PASSWORD")) }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: {name: lab, key: {{ $key }} }
+            {{ end }}
+            {{ end }}
+          volumeMounts:
+            - {name: logs, mountPath: /logs}
+          {{ else if eq $name "postgres" }}
+          env:
+            - {name: POSTGRES_DB, value: lab}
+            - {name: POSTGRES_USER, value: lab}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: lab, key: DB_PASSWORD}
+          volumeMounts:
+            - {name: db, mountPath: /var/lib/postgresql/data}
+          {{ else if eq $name "prometheus" }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus/prometheus.yml, subPath: config.yml}
+          {{ else if eq $name "grafana" }}
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: lab, key: ADMIN_PASSWORD}
+          volumeMounts:
+            - {name: config, mountPath: /etc/grafana/provisioning}
+          {{ else if eq $name "alloy" }}
+          args: [run, /etc/alloy/config.alloy]
+          volumeMounts:
+            - {name: config, mountPath: /etc/alloy}
+            - {name: logs, mountPath: /logs, readOnly: true}
+          {{ end }}
+      volumes:
+        {{ if eq $name "grafana" }}
+        - name: config
+          configMap:
+            name: grafana
+            items:
+              - {key: sources.yml, path: datasources/sources.yml}
+              - {key: provider.yml, path: dashboards/provider.yml}
+              {{ range $path, $_ := $.Files.Glob "grafana/json/*.json" }}
+              - {key: {{ base $path }}, path: json/{{ base $path }} }
+              {{ end }}
+        {{ else }}
+        - {name: config, configMap: {name: {{ $name }}, optional: true}}
+        {{ end }}
+        {{ if or $app.java (eq $name "alloy") }}
+        - {name: logs, persistentVolumeClaim: {claimName: logs}}
+        {{ else if eq $name "postgres" }}
+        - {name: db, persistentVolumeClaim: {claimName: db}}
+        {{ end }}
+{{ end }}
+{{ range $claim := list "logs" "db" }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: {{ $claim }} }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+{{ end }}

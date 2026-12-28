@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: grafana}
+data:
+  sources.yml: |
+{{ .Files.Get "grafana/datasources/sources.yml" | indent 4 }}
+  provider.yml: |
+{{ .Files.Get "grafana/dashboards/provider.yml" | indent 4 }}
+{{ range $path, $_ := .Files.Glob "grafana/json/*.json" }}
+  {{ base $path }}: |
+{{ $.Files.Get $path | indent 4 }}
+{{ end }}

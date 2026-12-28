@@ -1,0 +1,301 @@
+{
+  "services": {
+    "postgres": {
+      "image": "postgres:16-alpine",
+      "environment": {
+        "POSTGRES_DB": "lab",
+        "POSTGRES_USER": "lab",
+        "POSTGRES_PASSWORD": "${DB_PASSWORD:?required}"
+      },
+      "volumes": [
+        "db:/var/lib/postgresql/data"
+      ],
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "pg_isready",
+          "-U",
+          "lab"
+        ],
+        "interval": "5s",
+        "retries": 12
+      }
+    },
+    "user-service": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "user-service",
+        "ADMIN_PASSWORD": "${ADMIN_PASSWORD:?required}",
+        "LOGGING_FILE_NAME": "/logs/user-service.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "product-service": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "product-service",
+        "LOGGING_FILE_NAME": "/logs/product-service.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "order-service": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "order-service",
+        "LOGGING_FILE_NAME": "/logs/order-service.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "payment-service": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "payment-service",
+        "LOGGING_FILE_NAME": "/logs/payment-service.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "api-gateway": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "api-gateway",
+        "SPRING_PROFILES_ACTIVE": "gateway",
+        "LOGGING_FILE_NAME": "/logs/api-gateway.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "ports": [
+        "127.0.0.1:8080:8080"
+      ],
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "platform": {
+      "build": "./platform-backend",
+      "image": "observer:local",
+      "environment": {
+        "DB_PASSWORD": "${DB_PASSWORD:?required}",
+        "JWT_SECRET": "${JWT_SECRET:?required}",
+        "APP": "platform",
+        "GITHUB_TOKEN": "${GITHUB_TOKEN:-}",
+        "GITHUB_REPO": "${GITHUB_REPO:-}",
+        "SIMULATIONS": "true",
+        "LOGGING_FILE_NAME": "/logs/platform.log",
+        "LOGGING_STRUCTURED_FORMAT_FILE": "logstash"
+      },
+      "depends_on": {
+        "postgres": {
+          "condition": "service_healthy"
+        }
+      },
+      "mem_limit": "512m",
+      "healthcheck": {
+        "test": [
+          "CMD",
+          "curl",
+          "-fsS",
+          "http://localhost:8080/actuator/health"
+        ],
+        "interval": "15s",
+        "retries": 10
+      },
+      "ports": [
+        "127.0.0.1:8081:8080"
+      ],
+      "logging": {
+        "driver": "local"
+      },
+      "volumes": [
+        "logs:/logs"
+      ]
+    },
+    "ml": {
+      "build": "./ml-service",
+      "ports": [
+        "127.0.0.1:8000:8000"
+      ],
+      "volumes": [
+        "models:/models"
+      ]
+    },
+    "dashboard": {
+      "build": "./dashboard",
+      "ports": [
+        "127.0.0.1:3000:80"
+      ],
+      "depends_on": [
+        "platform",
+        "api-gateway"
+      ]
+    },
+    "prometheus": {
+      "image": "prom/prometheus:v3.4.1",
+      "ports": [
+        "127.0.0.1:9090:9090"
+      ],
+      "volumes": [
+        "./infrastructure/prometheus/config.yml:/etc/prometheus/prometheus.yml:ro",
+        "metrics:/prometheus"
+      ]
+    },
+    "grafana": {
+      "image": "grafana/grafana:11.6.2",
+      "ports": [
+        "127.0.0.1:3001:3000"
+      ],
+      "environment": {
+        "GF_SECURITY_ADMIN_PASSWORD": "${ADMIN_PASSWORD:?required}"
+      },
+      "volumes": [
+        "./infrastructure/grafana:/etc/grafana/provisioning:ro"
+      ]
+    },
+    "jaeger": {
+      "image": "jaegertracing/all-in-one:1.67.0",
+      "ports": [
+        "127.0.0.1:16686:16686"
+      ]
+    },
+    "loki": {
+      "image": "grafana/loki:3.4.3"
+    },
+    "alloy": {
+      "image": "grafana/alloy:v1.8.3",
+      "command": [
+        "run",
+        "/etc/alloy/config.alloy"
+      ],
+      "volumes": [
+        "./infrastructure/alloy/config.alloy:/etc/alloy/config.alloy:ro",
+        "logs:/logs:ro"
+      ]
+    }
+  },
+  "volumes": {
+    "db": {},
+    "models": {},
+    "metrics": {},
+    "logs": {}
+  }
+}

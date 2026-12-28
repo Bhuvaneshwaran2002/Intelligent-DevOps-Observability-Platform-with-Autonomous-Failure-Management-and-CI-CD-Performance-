@@ -1,0 +1,151 @@
+{
+  "observed": "2026-12-17T13:43:48.019228+00:00",
+  "ranges": {
+    "api-gateway": {
+      "cpu": 301,
+      "memory": 301,
+      "latency": 107,
+      "errors": 288,
+      "requests": 288,
+      "jvm": 301,
+      "p50": 301,
+      "p95": 301,
+      "p99": 301,
+      "uptime": 301,
+      "connections": 301,
+      "restarts": null
+    },
+    "order-service": {
+      "cpu": 301,
+      "memory": 301,
+      "latency": 47,
+      "errors": 105,
+      "requests": 105,
+      "jvm": 301,
+      "p50": 301,
+      "p95": 301,
+      "p99": 301,
+      "uptime": 301,
+      "connections": 301,
+      "restarts": null
+    },
+    "payment-service": {
+      "cpu": 301,
+      "memory": 301,
+      "latency": 47,
+      "errors": 105,
+      "requests": 105,
+      "jvm": 301,
+      "p50": 301,
+      "p95": 301,
+      "p99": 301,
+      "uptime": 301,
+      "connections": 301,
+      "restarts": null
+    },
+    "product-service": {
+      "cpu": 301,
+      "memory": 301,
+      "latency": 61,
+      "errors": 105,
+      "requests": 105,
+      "jvm": 301,
+      "p50": 301,
+      "p95": 301,
+      "p99": 301,
+      "uptime": 301,
+      "connections": 301,
+      "restarts": null
+    },
+    "user-service": {
+      "cpu": 301,
+      "memory": 301,
+      "latency": 101,
+      "errors": 288,
+      "requests": 288,
+      "jvm": 301,
+      "p50": 301,
+      "p95": 301,
+      "p99": 301,
+      "uptime": 301,
+      "connections": 301,
+      "restarts": null
+    }
+  },
+  "traces": {
+    "orders": 15,
+    "spanning": 15,
+    "correlated": 1
+  },
+  "active": 0,
+  "up": {
+    "payment-service": 1.0,
+    "api-gateway": 1.0,
+    "product-service": 1.0,
+    "user-service": 1.0,
+    "order-service": 1.0
+  },
+  "recovery_actions_on_first_page": 0,
+  "modes": {
+    "user-service": [
+      "DRY_RUN",
+      true
+    ],
+    "product-service": [
+      "DRY_RUN",
+      true
+    ],
+    "payment-service": [
+      "DRY_RUN",
+      true
+    ],
+    "order-service": [
+      "DRY_RUN",
+      true
+    ],
+    "api-gateway": [
+      "DRY_RUN",
+      true
+    ]
+  },
+  "alerts_at_startup": [
+    {
+      "incident": 4,
+      "service": "api-gateway",
+      "created": "2026-12-17T10:10:59.066153+00:00",
+      "detail": {
+        "up": 0.0
+      }
+    },
+    {
+      "incident": 3,
+      "service": "payment-service",
+      "created": "2026-12-17T10:10:58.906614+00:00",
+      "detail": {
+        "up": 0.0
+      }
+    },
+    {
+      "incident": 2,
+      "service": "order-service",
+      "created": "2026-12-17T10:10:58.74292+00:00",
+      "detail": {
+        "up": 0.0
+      }
+    },
+    {
+      "incident": 1,
+      "service": "user-service",
+      "created": "2026-12-17T10:10:58.383621+00:00",
+      "detail": {
+        "up": 0.0
+      }
+    }
+  ],
+  "windows": {
+    "15": 181,
+    "60": 301,
+    "360": 74,
+    "1440": 19
+  }
+}

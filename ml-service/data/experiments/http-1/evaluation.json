@@ -1,0 +1,35 @@
+{
+  "service": "product-service",
+  "version": "2026-12-17T13:29:22.995734+00:00",
+  "threshold": 0.136303768735075,
+  "counts": {
+    "tp": 3,
+    "tn": 11,
+    "fp": 1,
+    "fn": 2
+  },
+  "accuracy": 0.8235294117647058,
+  "precision": 0.75,
+  "recall": 0.6,
+  "f1": 0.6666666666666666,
+  "false_positive_rate": 0.08333333333333333,
+  "false_negative_rate": 0.4,
+  "trial": 1,
+  "started": "2026-12-17T13:30:55.067+00:00",
+  "reset": "2026-12-17T13:31:25.041743+00:00",
+  "detected": "2026-12-17T13:31:19.097022+00:00",
+  "resolved": "2026-12-17T13:32:22.604901+00:00",
+  "recovery_source": "UNATTRIBUTED",
+  "actions": 0,
+  "probes": 110,
+  "http500": 60,
+  "http200": 50,
+  "rca": [
+    {
+      "cause": "HTTP failures",
+      "score": 50,
+      "recommendation": "WAIT"
+    }
+  ],
+  "analysis_at": "2026-12-17T13:31:20.594262+00:00"
+}

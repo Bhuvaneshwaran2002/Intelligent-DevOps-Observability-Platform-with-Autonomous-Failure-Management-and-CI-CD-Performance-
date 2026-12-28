@@ -1,0 +1,1 @@
+{"title":"JVM","uid":"JVM","schemaVersion":39,"refresh":"10s","panels":[{"id":1,"type":"timeseries","title":"jvm_memory_used_bytes","gridPos":{"x":0,"y":0,"w":24,"h":14},"datasource":{"uid":"prometheus","type":"prometheus"},"targets":[{"refId":"A","expr":"jvm_memory_used_bytes"}]}]}

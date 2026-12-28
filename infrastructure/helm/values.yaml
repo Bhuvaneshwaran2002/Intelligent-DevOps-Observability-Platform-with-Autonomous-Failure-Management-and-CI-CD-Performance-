@@ -1,0 +1,16 @@
+clusterFaults: false
+apps:
+  user-service: {image: "observer:local", port: 8080, java: true}
+  product-service: {image: "observer:local", port: 8080, java: true}
+  order-service: {image: "observer:local", port: 8080, java: true}
+  payment-service: {image: "observer:local", port: 8080, java: true}
+  api-gateway: {image: "observer:local", port: 8080, java: true}
+  platform: {image: "observer:local", port: 8080, java: true}
+  dashboard: {image: "observer-dashboard:local", port: 80}
+  ml: {image: "observer-ml:local", port: 8000}
+  postgres: {image: "postgres:16-alpine", port: 5432}
+  prometheus: {image: "prom/prometheus:v3.4.1", port: 9090}
+  grafana: {image: "grafana/grafana:11.6.2", port: 3000}
+  jaeger: {image: "jaegertracing/all-in-one:1.67.0", port: 16686}
+  loki: {image: "grafana/loki:3.4.3", port: 3100}
+  alloy: {image: "grafana/alloy:v1.8.3", port: 12345}
