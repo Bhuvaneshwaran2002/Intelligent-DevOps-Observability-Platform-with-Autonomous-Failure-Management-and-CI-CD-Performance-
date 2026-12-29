@@ -2,7 +2,11 @@
 
 ## Phase 7.4.1 security gates
 
-Run 52270198016 recorded two security failures. The source scan stopped before producing a complete advisory result. The ML and dashboard scans completed and reported 133 HIGH or CRITICAL package findings in total. Image findings, incomplete Maven coverage and unavailable security infrastructure each block clearance. Rebuilt image counts are pending. [Package decisions and vendor fix inventory](SECURITY_REMEDIATION_REPORT.md#phase-741--28-december-2026)
+Run 52270198016 recorded two security failures. The source scan stopped before producing a complete advisory result. The ML and dashboard scans completed and reported 133 HIGH or CRITICAL package findings in total. Image findings, incomplete Maven coverage and unavailable security infrastructure each block clearance. [Package decisions and vendor fix inventory](SECURITY_REMEDIATION_REPORT.md#phase-741--28-december-2026)
+
+## Phase 7.4.4 Maven source scan
+
+Run 52305304000 passed all three image gates. Its source scan stopped after Maven resolved dependencies and generated the offline tree. The workflow matched two HTTP 401 warnings for `/.meta/prefixes.txt` from repositories declared by `org.flywaydb:flyway-parent:12.4.0`. The security job now routes resolution through Maven Central. Its log check permits only the two exact historical prefix warnings and always honors Maven's exit status. Artifact or descriptor failures, an incomplete Trivy inventory, scanner errors and HIGH or CRITICAL findings block clearance. Hosted verification of this correction is pending.
 
 ## Review outcome and safe configuration
 

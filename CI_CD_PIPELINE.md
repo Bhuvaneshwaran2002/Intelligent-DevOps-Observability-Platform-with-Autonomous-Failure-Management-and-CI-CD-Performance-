@@ -46,4 +46,53 @@ Action revisions are pinned to full commits from [checkout](https://github.com/a
 
 ## Reproduction
 
+The security job runs `ci/test_maven_resolution.py` before `ci/resolve_maven.py`. Both Maven goals use `ci/maven-settings.xml` to mirror all repositories to HTTPS Maven Central. The online dependency resolution uses the setup-java cache and native transport with two retries and a 60-second maximum retry interval. The pinned dependency plugin then writes the runtime tree offline. The security job retains the Maven output and tree in the runner temp directory.
+
+Trivy uses the local Maven repository for dependency analysis and updates its vulnerability database online. The coverage check compares the version of every direct and transitive runtime coordinate in the tree with the POM inventory. Both scanner status and inventory coverage must pass.
+
+Run the following from the repository root in Windows PowerShell with the project virtual environment, Maven, Git Bash, Node, dashboard dependencies, actionlint and Trivy installed. The first resolution starts with an empty repository. The second populates the standard cache used by Trivy. The scan target is a clean publication snapshot so local build output stays out of the inventory.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+function Confirm-Exit { if ($LASTEXITCODE -ne 0) { throw "Command exited $LASTEXITCODE" } }
+$python = (Resolve-Path .venv/Scripts/python.exe).Path
+$bash = Join-Path (Split-Path (Split-Path (Get-Command git).Source)) 'bin/bash.exe'
+$env:RUNNER_TEMP = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid()))).FullName
+
+actionlint .github/workflows/check.yml
+Confirm-Exit
+@'
+const fs = require("fs"), yaml = require("./dashboard/node_modules/yaml");
+const workflow = yaml.parse(fs.readFileSync(".github/workflows/check.yml", "utf8"));
+const {spawnSync} = require("child_process");
+for (const job of Object.values(workflow.jobs)) {
+  for (const step of job.steps) {
+    if (!step.run || (step.shell && step.shell !== "bash")) continue;
+    const input = step.run.replace(/\$\{\{.*?\}\}/g, "expression");
+    const check = spawnSync(process.argv[2], ["-n"], {input, encoding: "utf8"});
+    if (check.status !== 0) throw Error(check.stderr || check.error);
+  }
+}
+'@ | node - $bash
+Confirm-Exit
+& $bash -n ci/compose.sh
+Confirm-Exit
+& $python ci/test_maven_resolution.py -v
+Confirm-Exit
+& $python ci/resolve_maven.py --local-repo "$env:RUNNER_TEMP/fresh-repo"
+Confirm-Exit
+& $python ci/resolve_maven.py
+Confirm-Exit
+$snapshot = (& $python ci/publication.py --snapshot | Select-Object -Last 1)
+Confirm-Exit
+gitleaks dir --redact=100 --no-banner $snapshot
+Confirm-Exit
+trivy fs --offline-scan --list-all-pkgs --scanners vuln --severity HIGH,CRITICAL `
+  --ignore-unfixed=false --exit-code 1 --format json --output "$env:RUNNER_TEMP/fs.json" $snapshot
+$scannerExit = $LASTEXITCODE
+& $python ci/check-maven-scan.py "$env:RUNNER_TEMP/maven-tree.json" "$env:RUNNER_TEMP/fs.json"
+Confirm-Exit
+if ($scannerExit -ne 0) { throw "Trivy exited $scannerExit" }
+```
+
 Follow the [pre-push checklist](PRE_PUSH_CHECKLIST.md) and [GitHub guide](GITHUB_SETUP_GUIDE.md). The Windows regression uses a Java archive classpath workaround, while hosted CI exercises standard Maven verify. Helm rendering checks declared resources only. A passing CI build is not deployment evidence or a recovery experiment.

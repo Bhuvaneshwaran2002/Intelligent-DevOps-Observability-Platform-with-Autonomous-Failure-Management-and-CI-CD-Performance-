@@ -368,21 +368,9 @@ jobs:
       - name: Resolve dependencies and verify the offline Maven graph
         id: resolve
         if: ${{ !cancelled() && steps.scan_java.outcome == 'success' }}
-        shell: bash
         run: |
-          plugin=org.apache.maven.plugins:maven-dependency-plugin:3.10.0
-          args=(-B -ntp -f platform-backend/pom.xml "-Dmaven.repo.local=$HOME/.m2/repository")
-          # Maven 3.9 native transport gives up on Retry-After above intervalMax.
-          mvn "${args[@]}" -Dmaven.resolver.transport=native \
-            -Daether.connector.http.retryHandler.count=2 \
-            -Daether.connector.http.retryHandler.intervalMax=60000 \
-            "$plugin:resolve" 2>&1 | tee "$RUNNER_TEMP/maven-resolve.log"
-          mvn "${args[@]}" -o "$plugin:tree" -Dscope=runtime -DoutputType=json \
-            "-DoutputFile=$RUNNER_TEMP/maven-tree.json" 2>&1 | tee "$RUNNER_TEMP/maven-tree.log"
-          if grep -Ei 'POM .* (missing|invalid)|failed to (read artifact descriptor|resolve)|could not (resolve|transfer)' \
-            "$RUNNER_TEMP"/maven-{resolve,tree}.log; then
-            exit 1
-          fi
+          python3 ci/test_maven_resolution.py
+          python3 ci/resolve_maven.py
       - name: Trivy filesystem and Maven dependencies
         id: fs
         if: ${{ !cancelled() && steps.resolve.outcome == 'success' }}
