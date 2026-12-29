@@ -1,0 +1,49 @@
+spring:
+  jackson.use-jackson2-defaults: true
+  application:
+    name: ${APP:platform}
+  task:
+    scheduling:
+      pool:
+        size: 2
+  datasource:
+    url: jdbc:postgresql://postgres:5432/lab
+    username: lab
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+management:
+  endpoints.web.exposure.include: health,prometheus
+  metrics:
+    tags.application: ${APP:platform}
+    distribution.percentiles-histogram.http.server.requests: true
+  # Only traces go to Jaeger. Prometheus scrapes metrics and Alloy tails structured logs.
+  otlp.metrics.export.enabled: false
+  logging.export.enabled: false
+  tracing.sampling.probability: 1.0
+  opentelemetry.tracing.export.otlp.endpoint: http://jaeger:4318/v1/traces
+logging.structured.format.console: logstash
+---
+spring:
+  config.activate.on-profile: gateway
+  cloud.gateway.server.webmvc.routes:
+    - id: user
+      uri: http://user-service:8080
+      predicates:
+        - Path=/users,/users/**
+    - id: product
+      uri: http://product-service:8080
+      predicates:
+        - Path=/products,/products/**
+    - id: order
+      uri: http://order-service:8080
+      predicates:
+        - Path=/orders,/orders/**
+    - id: payment
+      uri: http://payment-service:8080
+      predicates:
+        - Path=/payments,/payments/**

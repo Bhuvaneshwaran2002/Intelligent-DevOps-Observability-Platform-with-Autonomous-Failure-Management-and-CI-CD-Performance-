@@ -1,0 +1,20 @@
+{
+  "services": {
+    "platform": {
+      "environment": {
+        "SIMULATIONS": "false",
+        "RECOVERY_ENABLED": "false",
+        "EMERGENCY_STOP": "true",
+        "CLUSTER_FAULTS": "false",
+        "GITHUB_REPO": "",
+        "GITHUB_TOKEN": ""
+      }
+    },
+    "dashboard": {
+      "image": "signal-dashboard:ci"
+    },
+    "ml": {
+      "image": "signal-ml:ci"
+    }
+  }
+}

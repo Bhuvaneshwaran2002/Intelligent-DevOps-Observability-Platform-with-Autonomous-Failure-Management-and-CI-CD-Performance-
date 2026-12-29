@@ -1,0 +1,23 @@
+{
+  "schema_version": "signal.dataset-provenance.v1",
+  "experiment_id": "http-1",
+  "service": "product-service",
+  "model_version": "2026-12-17T13:29:22.995734+00:00",
+  "algorithm": "Isolation Forest",
+  "model_source": "measured-normal",
+  "model_samples": 43,
+  "model_fitted_samples": 34,
+  "calibration_samples": 9,
+  "threshold": 0.136303768735075,
+  "baseline_observations": 215,
+  "probe_requests": 110,
+  "labelled_observation_windows": 17,
+  "files": {
+    "evaluation.json": "837d058e4a19dcb7267b1f21a6476960f2cb53031adc28a60e61670627cc3e24",
+    "models.json": "df814073156dda1a71f8345863cad84cd0ef5ed175d912726c4edf7538b4bf69",
+    "baseline.csv": "579b0f64b527cbbed3a63634ccc8252ab6adcd8e683145155c3250103edefb34",
+    "probes.csv": "249e503d3408d477854cd0d2958f957ceb3dc0c7c4c49d227a62e6e70e7f5fde",
+    "samples.csv": "fde859d5be799c33d0906a7135685906decc8bb7ed5f62bc6c75de1ab02bca7d"
+  },
+  "limitations": "Preliminary evidence from one experimental episode; observation windows may overlap. Not a publication-quality validation."
+}
